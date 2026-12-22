@@ -1,0 +1,12 @@
+Art and content: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+Applies to: the 3D models for the Studio and the client (by KaprriX), the POV - Blocks logo,
+the .mapobj models and .voidmap maps in assets/, and the icons.
+You may share and adapt them, even commercially, as long as you give credit
+(for the models: "KaprriX") and say if you changed them.
+
+The name "POV - Blocks" and the logo identify the original project: if you publish a modified
+version, please give it a different name and logo.
+
+The source code is separate and is under the MIT License (see LICENSE).

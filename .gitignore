@@ -1,0 +1,10 @@
+engine/*.obj
+engine/*.lib
+engine/*.exe
+web/*.h
+web/web.o
+web/web.wasm
+web/POV-Blocks-Android.html
+i18n/__pycache__/
+out/
+*.ppm

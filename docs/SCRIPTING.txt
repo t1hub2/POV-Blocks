@@ -1,0 +1,360 @@
+STUDIO SCRIPTING
+================
+The language is a small Lua-style language built into Studio.
+
+The human you play with F6 is a model called "Player": find("Player")
+
+HOW TO USE IT
+1. Select an object.
+2. Insert > Script. The script goes inside the selected object.
+3. Press "Edit script..." in the right panel, write, press "Done".
+4. Press Play (F5). Stop puts the world back as it was.
+
+BASICS
+  -- this is a comment
+  x = 5                      a variable ("local x = 5" also works)
+  x += 1                     also -=  *=  /=
+  if x > 3 then ... elseif x == 1 then ... else ... end
+  while true do ... wait(1) end
+  for i = 1, 10 do ... end        for i = 10, 1, -1 do ... end
+  break                      leave a loop
+  + - * / %    == ~= < <= > >=    and or not
+
+OBJECTS
+  self                       the object the script is inside
+  find("Door")               an object by the name shown in the list
+  self.parent                the object that holds self
+  .x .y .z                   position
+  .sizex .sizey .sizez       size, 0.2 to 2048
+  .color                     one of 36 names (Natural White Black Red Orange Yellow Green Blue Purple Pink Brown Grey
+                             "Dark grey" "Light grey" Cyan Teal Lime Olive Navy "Sky blue" Magenta Maroon Gold Beige Sand Mint
+                             Salmon Lavender Peach "Dark green" "Dark red" "Dark blue" Indigo Violet Coral Turquoise),
+                             or any colour as a code: self.color = "#FF8800"  (reading gives the name, or the code)
+  .material                  "Stone" "Plastic" "Metal" "Mirror" "Glass" "Wood" "Neon" "Grass"
+  .transparency              0 to 90
+  .anchored  .cancollide     true or false
+  .power                     light strength, 1 to 5
+  .name                      can only be read
+
+FUNCTIONS
+  wait(seconds)              pause; wait() waits one frame
+  say(a, b, ...)             show text in the panel and the status bar
+  move(obj, x, y, z)         move by that much. A loose (unanchored) model or part
+                             is stopped by solid things; anchored ones go anywhere
+  turn(obj, "y", degrees)    rotate around "x", "y" or "z"
+  jump(obj, speed)           a loose thing standing on something hops; 10 is a normal jump
+  damage(n) heal(n)         hurt or heal the human by n (health runs 0 to 100)
+  health()                   the human's health
+  has("Item")                true if the backpack holds that item
+  take("Item")               removes one from the backpack; true if it had one
+  used("Item")               true for one moment when the human uses that item
+  walk(person, x, z, speed)  makes a loose character (a model holding parts named
+                             "head" "torso" "right leg" "left leg" "right hand" "left hand")
+                             turn and walk toward x, z with swinging arms and legs.
+                             Call it every frame. Gives true on arrival, false on the way.
+                             speed 0 only turns to face the place. Walls stop it.
+  touching(a, b)             true if their boxes touch
+  distance(a, b)             distance between their middles
+  key("F")                   is the key held? also "space" "shift" "enter" "left" "up" "right" "down"
+  random()  random(6)  random(1, 6)
+  time()                     seconds since Play
+  floor abs sqrt sin cos min max      (sin and cos use degrees)
+
+LIGHTING AND CAMERA
+  lighting.time  (0 to 23)   lighting.brightness (10 to 300)   lighting.fog (0 to 300)
+  camera.x camera.y camera.z (read only)
+
+NOT IN THE LANGUAGE (yet)
+  your own functions, tables, creating or deleting objects.
+
+LIMITS
+  16384 scripts per world, about 4000 characters each.
+
+EXAMPLES
+
+--- Spinning part (put the script inside a part) ---
+while true do
+    turn(self, "y", 3)
+    wait()
+end
+
+--- Blinking light (put the script inside the part that holds the light) ---
+-- use the light's name as the list shows it
+local lamp = find("Light 1")
+while true do
+    lamp.color = "Red"
+    wait(0.5)
+    lamp.color = "Blue"
+    wait(0.5)
+end
+
+--- Sliding door: press F near it (inside an anchored part) ---
+local open = false
+local home = self.y
+while true do
+    if key("F") and distance(self, camera) < 8 and not open then
+        for i = 1, 20 do
+            self.y += 0.1
+            wait()
+        end
+        open = true
+        wait(2)
+        for i = 1, 20 do
+            self.y -= 0.1
+            wait()
+        end
+        self.y = home
+        open = false
+    end
+    wait()
+end
+
+--- Touch pad: changes colour when something lands on it ---
+-- name another part "Crate" and let it fall on this one
+local crate = find("Crate")
+while true do
+    if touching(self, crate) then
+        self.color = "Green"
+        say("The crate arrived!")
+    else
+        self.color = "Red"
+    end
+    wait(0.1)
+end
+
+--- Day and night (no object needed) ---
+while true do
+    for hour = 0, 23 do
+        lighting.time = hour
+        say("Time: ", hour, ":00")
+        wait(1)
+    end
+end
+
+ITEMS AND HEALTH
+  In POV - Blocks Studio, select a part and tick "Item (picked up when touched)".
+  In play, the human picks it up by walking into it; it goes into the backpack.
+  Keys 1-9 use a slot, B opens the backpack; the same by clicking or tapping.
+  A name ending in +N heals N when used (for example "Medkit +50") and is used up.
+  Other items stay in the backpack until a script takes them:
+      if distance(self, find("Player")) < 9 and used("Key") then take("Key") ... end
+  Falling from a height hurts. At 0 health, or in the void, the human starts again.
+
+ICONS AND SOUNDS
+  play("name")      plays a sound stored in the map (returns true if found)
+
+  Item icons: select the part(s), File > "Set item icon from .png...".
+  The PNG must be at least 300x300 (max 4096x4096, not interlaced).
+  It is shrunk to 64x64 and saved inside the map. Up to 63 icons per map.
+
+  Sounds: File > "Add sound from .wav or .mp3...".
+  .mp3 (MPEG Layer III, any normal bitrate, up to 8 MB each) is much
+  smaller than .wav and is the one to use for music. .wav must be plain
+  PCM, 8 or 16 bit, up to 1 MB. 24 sounds and 10 MB per map. Not
+  supported: intensity-stereo mp3s and MPEG-2.5 (rare).
+  The sound is named after the file. Use play("name") in a script.
+  Built-in sounds: jump, death, fling (player glitches), group (Ctrl+G
+  when making a model). Add a wav named jump, death, fling or group to
+  replace the built-in one in that map.
+
+TOOL OBJECTS, STARTERTOOLS AND THE ANIMATOR
+  Tool: Insert > Tool makes an invisible model (a "Tool") with a block named
+  "handle" inside. Add more blocks to it, scripts too. In play the human picks
+  the Tool up by touching it (the handle is what touches), 1-9 holds it, F
+  swings it. The hand holds the block named "handle" (if no block has that
+  name, the first block is held). A Tool's name ending in -25 sets its damage.
+  Any model can be switched with Edit > Make model a Tool / not a Tool.
+  A script inside the Tool can read:
+      self.equipped     true while the Tool is in the hand
+      self.activated    true once for every swing (reading it clears it)
+  Example, inside a Tool called "Torch":
+      while true do
+          if self.activated then say("Whoosh!") play("swing") end
+          wait(0.05)
+      end
+
+  StarterTools: Insert > StarterTools folder makes a model with that name.
+  Tools placed inside it (Parent box) are already in the backpack when the
+  human spawns, and are not lying in the world.
+
+  Animator (menu at the top of Studio): animations move the blocks of a model.
+    1. Select a model (two or more blocks, each with its own name) and choose
+       Animator > New animation. An object "Animation 1" (2, 3 ...) appears inside.
+    2. Pose the blocks, Animator > Record keyframe. Pose again, record again.
+       The model's FIRST block stays still; the others move relative to it,
+       so the animation still works when the model is moved or turned.
+       Time between keyframes: Animator > Time between keyframes.
+       Show previous / next keyframe lets you go back and edit one
+       (Replace shown keyframe with the present pose). Up to 24 keyframes,
+       23 moving blocks; a long animation may fill the animation's text.
+    3. Animator > Preview plays it (Esc stops).
+  In scripts an Animation has  .playing  and  .loop  like a Sound:
+      a = find("Animation 1")
+      a.loop = true
+      a.playing = true
+  Without loop it plays once and sets .playing back to false. The text of an
+  Animation (Edit script) is only comments; times are in 1/100 second and can
+  be edited by hand. Animations and tools also work in the web/Android version
+  (the animator itself is in Studio only). A tool's animations do not move the
+  held blade; they move blocks that are still in the world.
+
+TOOLS, SOUND PARTS AND DECALS
+  Tools (swords etc.): make a part, tick "Item", then tick "Tool (held in the
+  hand, F swings)". Pick it up, press its number to hold it (press again to
+  put it away) and press F (or tap SWING on Android; left click is not used)
+  to swing. The longest side of the part becomes the blade. A name ending in
+  "-25" sets the damage ("Sword -25"); otherwise it hits for 10.
+
+  Things only get hurt if a script marks them:
+    target(thing, 100)   thing can now be hit; it has 100 health
+    hp(thing)            its health left (0 = defeated, it disappears)
+  A defeated character stops walking. Sounds named "swing", "hit" and
+  "defeat" (add them with File > Add sound) play on those moments.
+
+  Sound part: Insert > Sound, pick the sound in the Sound box, tick Playing
+  (starts when the game starts) and Loop to repeat it. From a script:
+    s = find("Chime")
+    s.playing = true
+  Playing turns itself off after a one-shot sound. Sounds are mixed, so
+  several can play at once.
+
+  Decal: Insert > Decal asks for a .png (300x300 or more). With a part
+  selected the picture sticks to the part's front face, otherwise it hangs
+  in front of you. See-through parts of the picture stay see-through. The
+  picture is kept at 128x128, 16 different pictures per map. To swap the
+  picture select the decal and use File > Set item icon / decal picture.
+
+
+CUSTOMIZING THE CHARACTER (client)
+  Game > Customize character... (Ctrl+K) opens a separate window. Pick a face
+  from the list on the left, click a part of the figure (head, torso, arms,
+  legs), then click a color. It changes the playable human at once and is
+  remembered: the .exe version keeps it in POV-Blocks-Character.dat next to
+  the game, the web/Android version in the browser. Faces: Smile, Grin,
+  Annoyed, Sad, Dead, A Familiar Face. Only the playable human uses it; NPCs
+  and other multiplayer players keep the standard look.
+
+TOOLBOX (Studio)
+----------------
+View > Toolbox (or the red x on the panel) opens and closes a panel at the left of the 3D view.
+ * Models: click a card (a small picture and a name) and the model is added in front of the camera.
+   Included: Abandoned House, Damage Brick, NPC, Human.
+ * Scripts: select a part or model first, then click a script card; the script is added inside it.
+   Included: Spinner, Kill Brick, Heal Pad, Bounce Pad, Disappearing Block, Moving Platform,
+   Automatic Door, Welcome Sign, Day Night Cycle, Teleport Pad (needs a part named "Destination"),
+   Coin, Tool Swing Message (put it inside a Tool).
+ * The arrows in the panel header scroll the cards; the mouse wheel works too.
+The starting map is now POVBLocksHome. (The old test map is kept inside the engine as classic_map.)
+
+LANGUAGES
+---------
+The Studio, the client and the web / Android version come in English, Russian (Русский), Ukrainian (Українська)
+and Slovak (Slovenčina). The language starts as your Windows (or browser) language and can be changed from the
+Language menu (Windows) or the Language button in the menu (web); the choice is remembered.
+ * Menus, buttons, messages, help, the Toolbox cards and the character window are translated.
+ * Names you type (objects, sounds) and script text can use any letters, including Cyrillic. Scripts keep
+   their English commands; say("...") can show text in any language.
+ * Script error messages and the comments inside the built-in Toolbox scripts stay in English.
+
+DIALOG
+------
+dialog("text", "reply", "reply 2", ...)
+  Shows a dialog box at the bottom of the screen with the name of the model the script is inside, the text,
+  and up to 4 reply buttons (click one, or press Enter / E / the number).  The script waits until a reply is
+  chosen, then carries on.  The player stands still while the box is open.  The word [PLAYER] in the text
+  becomes the player's name.  Only one dialog can be open at a time.
+  Example (put this script inside an NPC model):
+      p = find("Player")
+      while p == nil or distance(self, p) > 30 do wait(0.2) p = find("Player") end
+      dialog("HELLO [PLAYER] I AM T1STERR", "ok")
+
+3D MODELS (.obj) AND HITBOXES
+-----------------------------
+Insert > 3D model from .obj...   brings in a Wavefront .obj file as a Mesh object (8 studs long to start; use the
+  Scale tool or the size boxes to change it, the shape stretches with them).
+  - Colours: the Kd colour of each material in the .mtl file next to it (or vertex colours, "v x y z r g b").
+    Picture textures are not used. Choose a colour in the Colour box to paint the whole model one colour;
+    "Natural" shows the model's own colours.
+  - Big models: more than 40000 triangles are simplified automatically (all meshes in a map share 100000
+    triangles, 63 meshes at most). Meshes are saved inside the .voidmap and .mapobj files.
+  - Y is up. Faces can be triangles or bigger shapes; both sides are drawn. Smooth shading is not used (flat colours).
+  - A Mesh does not collide by default (it is a picture). The "Make hitboxes" question after importing, or
+    Edit > Make hitboxes for the selected model, builds invisible solid blocks that follow its shape (at most 32,
+    merged from a grid). Mesh and boxes are put in one model. Edit > Remove its hitboxes deletes them.
+Edit > Show hitboxes   shows the invisible blocks as green glass so you can see, move or resize them.
+Transparency "Invisible (hitbox)" (value 100) turns any block into a hitbox: not drawn, casts no shadow, still solid.
+  self.transparency = 100 does the same from a script.
+
+GUI (screen elements)
+---------------------
+Insert > GUI designer...  opens a window to build the screen of your game: Frames, Labels, Buttons, Bars (health /
+  progress) and Images (the pictures you added). Drag an element to move it, drag its small square to resize it, and
+  use the boxes on the right for name, text, position and size (in % of the screen), text size, bar value, picture,
+  alignment, colours, shown and outline. Copy, Delete, Up and Down (order: later elements are drawn on top).
+  Up to 64 elements; they are saved in the map and show while the game plays (Studio Play and the client).
+In scripts (elements are found by their name):
+  g = gui("Score")            the element, or nil if there is none
+  g.text  g.visible  g.x  g.y  g.width  g.height   (x, y, width, height in % of the screen, 0..100)
+  g.color  g.textcolor  (g.fillcolor for a bar's filled part)    colour name or "#RRGGBB"
+  g.value (bar, 0..100)  g.textsize (% of the screen height)  g.icon (picture number)  g.align ("left" "right" "center")
+  g.clicked                   true once for each click on a button (reading it resets it)
+  gui("Score").text = "Coins: " + coins       works directly, no variable needed
+  g = newgui("button", "Shop")   makes a new element while playing (kinds: frame label button bar image)
+  removegui(g)                removes one
+  Changes made while playing are undone when you press Stop.
+  Example:
+      coins = 0
+      while true do
+        if gui("Buy").clicked then coins = coins + 1 end
+        gui("Coins").text = "Coins: " + coins
+        gui("Power").value = coins * 10
+        wait(0.05)
+      end
+
+OTHER COMMANDS
+--------------
+"text" + 5 + "more"   joins text and numbers into one text (use it right where you need it)
+destroy(object)        makes an object and everything inside it invisible and not solid (Stop brings it back)
+teleport(x, y, z)      puts the human at a place
+playerx()  playery()  playerz()   where the human's feet are
+A call can be followed by a property change:   gui("Score").text = "Hi"
+
+TERRAIN GENERATOR
+-----------------
+Insert > Terrain generator...  Size (1..10) sets how many tiles: 12x12 up to 48x48 tiles of 4 units; Height (1..10)
+  sets how tall the hills get; Seed makes the same landscape every time (Random picks a new one). "Replace the
+  baseplate" removes the flat baseplate. Generate builds a model called "Terrain" made of blocks (sand, grass,
+  rock, snow by height) and puts the camera above it. Generating again replaces the old Terrain.
+  High settings make steep steps; the human may have to jump up them.
+
+COLOURS
+-------
+The Colour box now has 36 colours and "Custom colour...", and Edit > Colour of the selection (RGB)... opens the
+picker: 72 colour squares, your recent colours, red / green / blue sliders and a #RRGGBB code. The same picker is
+used for the sky colours and the GUI designer. Custom colours are saved in maps and models.
+
+CREDITS
+-------
+The "Credits" button in the menu bar shows the logo and who made the engine.
+
+
+RENDER (Studio menu: Render)
+----------------------------
+Draws one slow, realistic picture of the map as it is now (not during Play). Pick a size
+(640x360 up to 1920x1080) and a quality (rays per pixel: 16, 64, 256, 1024), then press Start.
+The picture is drawn row by row, so you can watch it appear; Stop ends it early. Save picture...
+writes a PNG. It uses soft shadows from the sun, light bounced from the sky and other objects,
+reflections (mirror, metal), glass with refraction, glowing neon and lamps, and a film-like tone curve.
+The camera is the Studio view. Maps with imported 3D models render on one core only.
+
+
+TEXTURES ON 3D MODELS
+---------------------
+Insert > Import 3D model (.obj): if the .mtl file names a picture (map_Kd) and that .png is next to the
+.obj, it is wrapped round the model automatically. Otherwise Studio asks whether you want to pick a
+.png. The model's own texture coordinates (vt) are used; a model without them gets a simple box mapping.
+Edit > Texture of the 3D model... changes or removes the picture of the selected model later.
+The picture is stored in the map like a decal (shrunk to 128 x 128, at most 16 different pictures per
+map; the same picture is shared). One picture covers the whole model. Only .png pictures can be read.
+Setting a colour on the model hides its texture. Render (the realistic picture) shows textures too.
+

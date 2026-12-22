@@ -1,0 +1,80 @@
+-- NPC brain. Change the settings below, then press Play.
+-- true / false switches:
+WANDER = true      -- walks around by itself near where it started
+FOLLOW = false     -- walks after the player when the player is close
+FLEE = false       -- runs away from the player when the player is close
+LOOK = true        -- turns to face the player when the player is near
+HOP = false        -- jumps now and then
+-- numbers:
+NOTICE = 25        -- how close the player must be to be followed or fled from
+GAP = 5            -- following stops this far from the player
+RANGE = 15         -- how far wandering may go from the start
+WALK = 4           -- walking speed
+RUN = 7            -- speed when following or fleeing
+-- text (leave "" for silence):
+GREETING = "Hello!"
+
+home_x = self.x
+home_z = self.z
+goal_x = home_x
+goal_z = home_z
+resting = 0
+greeted = false
+check_x = self.x
+check_z = self.z
+check_t = time()
+
+while true do
+  p = find("Player")
+  d = 1000
+  trying = false
+  if p ~= nil then d = distance(self, p) end
+
+  if GREETING ~= "" and p ~= nil then
+    if d < 8 and not greeted then
+      say(GREETING)
+      greeted = true
+    end
+    if d > 12 then greeted = false end
+  end
+
+  if FLEE and d < NOTICE then
+    walk(self, 2 * self.x - p.x, 2 * self.z - p.z, RUN)
+    trying = true
+  elseif FOLLOW and d < NOTICE then
+    if d > GAP then
+      walk(self, p.x, p.z, RUN)
+      trying = true
+    else
+      walk(self, p.x, p.z, 0)
+    end
+  elseif LOOK and d < 7 then
+    walk(self, p.x, p.z, 0)
+  elseif WANDER then
+    if resting > 0 then
+      resting -= 0.033
+    else
+      trying = true
+      if walk(self, goal_x, goal_z, WALK) then
+        resting = random(1, 3)
+        goal_x = home_x + random(-RANGE, RANGE)
+        goal_z = home_z + random(-RANGE, RANGE)
+      end
+    end
+  end
+
+  if HOP and random(1, 150) == 1 then jump(self, 10) end
+
+  if time() - check_t > 0.8 then
+    moved = abs(self.x - check_x) + abs(self.z - check_z)
+    if moved < 0.5 and trying then
+      jump(self, 10)
+      goal_x = home_x + random(-RANGE, RANGE)
+      goal_z = home_z + random(-RANGE, RANGE)
+    end
+    check_x = self.x
+    check_z = self.z
+    check_t = time()
+  end
+  wait()
+end

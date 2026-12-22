@@ -1,0 +1,7 @@
+LIBRARY comdlg32.dll
+EXPORTS
+GetOpenFileNameA
+GetSaveFileNameA
+ChooseColorA
+GetOpenFileNameW
+GetSaveFileNameW

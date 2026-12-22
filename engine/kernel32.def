@@ -1,0 +1,23 @@
+LIBRARY kernel32.dll
+EXPORTS
+GetModuleHandleA
+ExitProcess
+Sleep
+QueryPerformanceCounter
+QueryPerformanceFrequency
+CreateThread
+CreateEventA
+SetEvent
+WaitForSingleObject
+GetSystemInfo
+SetProcessWorkingSetSize
+GetCurrentProcess
+CreateFileA
+ReadFile
+WriteFile
+CloseHandle
+VirtualAlloc
+VirtualFree
+GetFileSize
+CreateFileW
+GetUserDefaultUILanguage
